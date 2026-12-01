@@ -178,6 +178,69 @@ Xander Bot uses the same default ports. To run both, start one backend with `--p
 npm run lint && npm run typecheck && npm run build && npm test
 ```
 
+## Deploy for free
+
+| Part | Host | Free plan limits that matter |
+|---|---|---|
+| Database | [Neon](https://neon.com/pricing) | 1 GB per project, sleeps when idle, no card |
+| Backend | [Render](https://render.com/docs/free) web service | Sleeps after 15 idle minutes (about 1 minute to wake), 750 hours a month |
+| Frontend | [Vercel](https://vercel.com/docs/plans/hobby) Hobby | A request can last 300 seconds at most; non-commercial use |
+| Model | [Groq](https://console.groq.com/docs/rate-limits) | Per-minute and per-day token limits; check your console |
+
+Limits checked December 2026. They change, so confirm them on each site.
+
+Before you start: fork or push this repository to your own GitHub account. Never commit `.env` files. Each student creates their own accounts and keys.
+
+### 1. Database (Neon)
+
+1. Create a project.
+2. Copy the connection string.
+3. Change the start from `postgresql://` to `postgresql+psycopg://`. This is your `DATABASE_URL`.
+
+The table is created automatically.
+
+### 2. Backend (Render)
+
+**New → Web Service**, connect your repository, then set:
+
+| Setting | Value |
+|---|---|
+| Root Directory | `ai-development-team-agent/backend` |
+| Language | Python 3 |
+| Build Command | `uv sync --frozen` |
+| Start Command | `uv run uvicorn main:app --host 0.0.0.0 --port $PORT` |
+| Instance Type | Free |
+
+Environment variables: `DATABASE_URL`, `GROQ_API_KEY` and `AUTHENTICATED_KEY` (from `openssl rand -hex 32`). Optionally add the Tavily and Langfuse variables, with real values or not at all.
+
+When it is live, `https://YOUR-SERVICE.onrender.com/docs` opens.
+
+### 3. Frontend (Vercel)
+
+**Add New → Project**, import the same repository, then set:
+
+| Setting | Value |
+|---|---|
+| Root Directory | `ai-development-team-agent/frontend` |
+| Framework | Next.js |
+| `BACKEND_URL` | `https://YOUR-SERVICE.onrender.com` |
+| `BACKEND_API_KEY` | The same value as `AUTHENTICATED_KEY` |
+
+Deploy, open the Vercel URL and try a small task such as "Write a calculator in Python".
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Every request is rejected for the API key | Make both key values identical, then redeploy the frontend |
+| First request is slow or fails | Open the backend `/docs` page, wait for it to load, retry |
+| Run stops at about 5 minutes | Vercel's limit. Ask for a smaller program |
+| Run fails with a rate limit in the Render logs | Wait, or try again the next day |
+| Backend fails at startup | Check `DATABASE_URL`, including `+psycopg` |
+| Out of memory, or Context7 tools do not load | The free instance is small. The team works without Context7 if loading fails |
+
+Your Vercel URL is public: anyone who opens it uses your Groq quota. Share it only with people you trust.
+
 ## Known limitations
 
 - **One shared API key, no user accounts.** Anyone who can reach the frontend can use the API.
